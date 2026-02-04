@@ -11,7 +11,11 @@ def render_pdf_to_images(pdf_path: str, output_dir: Path) -> list[dict[str, Any]
 
     with fitz.open(pdf_path) as doc:
         for idx, page in enumerate(doc):
-            pix = page.get_pixmap(matrix=fitz.Matrix(2, 2))
+            zoom = 2
+            matrix = fitz.Matrix(zoom, zoom)
+            if page.rotation:
+                matrix = matrix.preRotate(page.rotation)
+            pix = page.get_pixmap(matrix=matrix, clip=page.mediabox, alpha=False)
             image_path = output_dir / f"page-{idx + 1}.jpg"
             pix.save(str(image_path))
             width, height = pix.width, pix.height

@@ -12,6 +12,10 @@ export default function MakerPage() {
   const [selectedMagazine, setSelectedMagazine] = useState(null);
   const [selectedPageIndex, setSelectedPageIndex] = useState(0);
   const [pageForm, setPageForm] = useState({});
+  const [structureTab, setStructureTab] = useState("overview");
+  const [isCreating, setIsCreating] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [magazineView, setMagazineView] = useState("list");
 
   async function loadMagazines() {
     try {
@@ -62,24 +66,36 @@ export default function MakerPage() {
   async function handleCreate(e) {
     e.preventDefault();
     setError("");
+    if (!title.trim()) {
+      setError("Please provide a magazine title.");
+      return;
+    }
+    if (isCreating) return;
+    setIsCreating(true);
     try {
-      await apiFetch("/magazines", {
+      const created = await apiFetch("/magazines", {
         method: "POST",
         body: JSON.stringify({
           templateId: "eoex-flagship-v1",
-          title,
+          title: title.trim(),
         }),
       });
       setTitle("");
       await loadMagazines();
+      if (created?.id) {
+        await loadMagazineDetail(created.id);
+      }
     } catch (err) {
       setError(err.message);
+    } finally {
+      setIsCreating(false);
     }
   }
 
   async function handleImport(e) {
     e.preventDefault();
     setError("");
+    if (isImporting) return;
     if (!file) {
       setError("Please select a PDF file before uploading.");
       return;
@@ -90,17 +106,24 @@ export default function MakerPage() {
     }
     const formData = new FormData();
     formData.append("pdf", file);
-    formData.append("title", importTitle || "Imported Magazine");
+    formData.append("title", importTitle.trim() || "Imported Magazine");
+    setIsImporting(true);
     try {
-      await apiFetch("/magazines/import-pdf", {
+      const created = await apiFetch("/magazines/import-pdf", {
         method: "POST",
         body: formData,
       });
       setFile(null);
       setImportTitle("");
       await loadMagazines();
+      if (created?.flipbookId) {
+        window.location.href = `/viewer/${created.flipbookId}`;
+        return;
+      }
     } catch (err) {
       setError(err.message);
+    } finally {
+      setIsImporting(false);
     }
   }
 
@@ -201,19 +224,207 @@ export default function MakerPage() {
     return FlagshipTemplate.pages.find((p) => p.templateId === selectedPage.templateId) || null;
   }, [selectedPage]);
 
+  const structureTabs = [
+    {
+      id: "overview",
+      label: "Overview",
+      content: (
+        <div className="structure-content">
+          <ol className="toc-list">
+            <li>
+              <span className="toc-title">Front cover</span>
+              <span className="toc-dots" />
+              <span className="toc-note">Cover</span>
+            </li>
+            <li>
+              <span className="toc-title">Season’s showcase</span>
+              <span className="toc-dots" />
+              <span className="toc-note">Latest trends</span>
+            </li>
+            <li>
+              <span className="toc-title">Edito</span>
+              <span className="toc-dots" />
+              <span className="toc-note">Conservative + Creative</span>
+            </li>
+            <li>
+              <span className="toc-title">TOC</span>
+              <span className="toc-dots" />
+              <span className="toc-note">SHOWCASE/EVENTS + DESIGNS/PORTFOLIO</span>
+            </li>
+            <li>
+              <span className="toc-title">Section covers</span>
+              <span className="toc-dots" />
+              <span className="toc-note">SHOWCASE · EVENTS · DESIGNS · PORTFOLIO</span>
+            </li>
+            <li>
+              <span className="toc-title">Collaborations</span>
+              <span className="toc-dots" />
+              <span className="toc-note">Sponsors · Kiosk · Store (4 rows)</span>
+            </li>
+            <li>
+              <span className="toc-title">Editor letter</span>
+              <span className="toc-dots" />
+              <span className="toc-note">Coming‑up‑next teaser</span>
+            </li>
+            <li>
+              <span className="toc-title">Back cover</span>
+              <span className="toc-dots" />
+              <span className="toc-note">Closer</span>
+            </li>
+          </ol>
+        </div>
+      ),
+    },
+    {
+      id: "sections",
+      label: "Sections",
+      content: (
+        <div className="structure-content">
+          <ol className="structure-list">
+            <li>Front cover</li>
+            <li>Inner opener</li>
+            <li>Edito</li>
+            <li>TOC</li>
+            <li>Section covers</li>
+            <li>Collaborations</li>
+            <li>Sponsors</li>
+            <li>Kiosk</li>
+            <li>Store</li>
+            <li>Editor letter + teaser</li>
+            <li>Back cover</li>
+          </ol>
+        </div>
+      ),
+    },
+    {
+      id: "breakdown",
+      label: "Breakdown",
+      content: (
+        <div className="structure-content">
+          <div className="structure-grid">
+            <div>
+              <h4>Openers</h4>
+              <ul>
+                <li>Front cover</li>
+                <li>Season’s showcase + Latest trends</li>
+                <li>Edito</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Core</h4>
+              <ul>
+                <li>TOC</li>
+                <li>Section covers</li>
+                <li>Collaborations</li>
+                <li>Sponsors</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Commerce</h4>
+              <ul>
+                <li>Kiosk</li>
+                <li>Store</li>
+                <li>Editor letter + teaser</li>
+                <li>Back cover</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className="page">
       <h1>Flipbook Maker</h1>
       {error && <div className="alert error">{error}</div>}
 
       <section className="panel">
-        <h2>Subscription</h2>
-        <p>Activate a subscription to unlock publishing workflows.</p>
-        <button onClick={handleSubscribe}>Activate Plan</button>
+        <h2>Your Magazines</h2>
+        <div className="magazine-view-toggle">
+          <button
+            type="button"
+            className={magazineView === "list" ? "active" : ""}
+            onClick={() => setMagazineView("list")}
+          >
+            List
+          </button>
+          <button
+            type="button"
+            className={magazineView === "grid" ? "active" : ""}
+            onClick={() => setMagazineView("grid")}
+          >
+            Grid
+          </button>
+        </div>
+        {magazineView === "list" ? (
+          <div className="magazine-list">
+            {magazines.map((mag) => (
+              <div key={mag.id} className="magazine-row">
+                <div className="magazine-row-cover">
+                  {mag.coverImageUrl ? (
+                    <img src={resolveMediaUrl(mag.coverImageUrl)} alt={mag.title} />
+                  ) : (
+                    <div className="placeholder">{mag.title?.[0] || "E"}</div>
+                  )}
+                </div>
+                <div className="magazine-row-main">
+                  <div className="card-title">{mag.title}</div>
+                  <div className="muted">{mag.status}</div>
+                </div>
+                <div className="magazine-row-actions">
+                  <button onClick={() => loadMagazineDetail(mag.id)}>Edit</button>
+                  <button onClick={() => handlePublish(mag.id)}>Publish</button>
+                  {mag.flipbookId && (
+                    <a className="link" href={`/viewer/${mag.flipbookId}`}>View</a>
+                  )}
+                  <button className="secondary" onClick={() => handleDelete(mag.id)}>Remove</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid">
+            {magazines.map((mag) => (
+              <div key={mag.id} className="card magazine-card">
+                {mag.coverImageUrl ? (
+                  <img className="card-cover" src={resolveMediaUrl(mag.coverImageUrl)} alt={mag.title} />
+                ) : (
+                  <div className="card-cover placeholder">{mag.title?.[0] || "E"}</div>
+                )}
+                <div className="card-title">{mag.title}</div>
+                <div className="muted">{mag.status}</div>
+                <div className="card-actions">
+                  <button onClick={() => loadMagazineDetail(mag.id)}>Edit</button>
+                  <button onClick={() => handlePublish(mag.id)}>Publish</button>
+                  {mag.flipbookId && (
+                    <a className="link" href={`/viewer/${mag.flipbookId}`}>View</a>
+                  )}
+                  <button className="secondary" onClick={() => handleDelete(mag.id)}>Remove</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="panel">
         <h2>Create Magazine (Template‑First)</h2>
+        <div className="structure-tabs">
+          {structureTabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className={`structure-tab ${structureTab === tab.id ? "active" : ""}`}
+              onClick={() => setStructureTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <div className="structure-panel">
+          {structureTabs.find((tab) => tab.id === structureTab)?.content}
+        </div>
         <form onSubmit={handleCreate} className="form">
           <input
             placeholder="Magazine title"
@@ -221,7 +432,9 @@ export default function MakerPage() {
             onChange={(e) => setTitle(e.target.value)}
             required
           />
-          <button type="submit" className="cta-compact">Create Magazine</button>
+          <button type="submit" className="cta-compact" disabled={isCreating}>
+            {isCreating ? "Creating…" : "Create Magazine"}
+          </button>
         </form>
       </section>
 
@@ -234,33 +447,10 @@ export default function MakerPage() {
             onChange={(e) => setImportTitle(e.target.value)}
           />
           <input type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files?.[0] || null)} />
-          <button type="submit" className="cta-compact">Upload</button>
+          <button type="submit" className="cta-compact" disabled={isImporting}>
+            {isImporting ? "Uploading…" : "Upload"}
+          </button>
         </form>
-      </section>
-
-      <section className="panel">
-        <h2>Your Magazines</h2>
-        <div className="grid">
-          {magazines.map((mag) => (
-            <div key={mag.id} className="card">
-              {mag.coverImageUrl ? (
-                <img className="card-cover" src={resolveMediaUrl(mag.coverImageUrl)} alt={mag.title} />
-              ) : (
-                <div className="card-cover placeholder">{mag.title?.[0] || "E"}</div>
-              )}
-              <div className="card-title">{mag.title}</div>
-              <div className="muted">{mag.status}</div>
-              <div className="card-actions">
-                <button onClick={() => loadMagazineDetail(mag.id)}>Edit</button>
-                <button onClick={() => handlePublish(mag.id)}>Publish</button>
-                {mag.flipbookId && (
-                  <a className="link" href={`/viewer/${mag.flipbookId}`}>View</a>
-                )}
-                <button className="secondary" onClick={() => handleDelete(mag.id)}>Remove</button>
-              </div>
-            </div>
-          ))}
-        </div>
       </section>
 
       {selectedMagazine && selectedTemplate && (
@@ -317,6 +507,12 @@ export default function MakerPage() {
           </div>
         </section>
       )}
+
+      <section className="panel">
+        <h2>Subscription</h2>
+        <p>Activate a subscription to unlock publishing workflows.</p>
+        <button onClick={handleSubscribe}>Activate Plan</button>
+      </section>
     </div>
   );
 }

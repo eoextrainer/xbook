@@ -154,6 +154,12 @@ button.secondary {
   font-size: 2rem;
 }
 
+.magazine-card .card-cover {
+  height: 320px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
 .card-cover.placeholder {
   background: #f1ede6;
   color: #7a6f66;
@@ -250,6 +256,97 @@ button.secondary {
 .card-title {
   font-weight: 600;
   margin-bottom: 0.25rem;
+}
+
+.kiosk {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.kiosk-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5rem;
+  background: #fff;
+  padding: 1.5rem;
+  border-radius: 16px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+}
+
+.kiosk-search input {
+  min-width: 280px;
+  border-radius: 999px;
+}
+
+.kiosk-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.kiosk-chip {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid #dccfbf;
+  background: #fff;
+  color: #3a2416;
+  cursor: pointer;
+}
+
+.kiosk-chip.active {
+  background: var(--wood-700);
+  color: #fffaf4;
+  border-color: transparent;
+}
+
+.kiosk-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.kiosk-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.kiosk-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kiosk-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px rgba(0,0,0,0.12);
+}
+
+.kiosk-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.kiosk-tag {
+  background: #f1e7db;
+  color: #5c3a23;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .kiosk-hero {
+    flex-direction: column;
+  }
+
+  .kiosk-search input {
+    width: 100%;
+  }
 }
 
 .card-actions {
@@ -562,6 +659,7 @@ button.secondary {
   display: flex;
   align-items: center;
   justify-content: center;
+  perspective: 1800px;
 }
 
 .bookdrive-reader {
@@ -575,6 +673,10 @@ button.secondary {
   display: grid;
   grid-template-columns: repeat(2, minmax(240px, 520px));
   gap: 18px;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+  transform-origin: center;
+  transform-style: preserve-3d;
+  transform: scale(var(--zoom, 1));
 }
 
 .bookdrive-page {
@@ -584,12 +686,45 @@ button.secondary {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
   width: min(46vw, 520px);
   height: calc(min(46vw, 520px) * 4 / 3);
+  position: relative;
+}
+
+.bookdrive-stage.fullscreen {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+  padding: 1rem;
+}
 }
 
 .bookdrive-page img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.bookdrive-overlays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bookdrive-region {
+  position: absolute;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+
+.bookdrive-region img,
+.bookdrive-region video,
+.bookdrive-region iframe {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+  display: block;
 }
 
 .bookdrive-grid {
@@ -630,6 +765,10 @@ button.secondary {
   border-radius: 10px;
   padding: 0.65rem 0.75rem;
   border: 1px solid #e6dccd;
+}
+
+.bookdrive-detail input[type="range"] {
+  width: 100%;
 }
 
 .bookdrive-detail-label {
@@ -737,6 +876,174 @@ button.secondary {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.structure-tabs {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.structure-tab {
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid #d9cfc2;
+  background: #fff;
+  color: #3a2416;
+  cursor: pointer;
+}
+
+.structure-tab.active {
+  background: var(--wood-700);
+  color: #fffaf4;
+  border-color: transparent;
+}
+
+.structure-panel {
+  background: #fdfaf6;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  border: 1px solid #ece3d7;
+  margin-bottom: 1rem;
+}
+
+.toc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.toc-list li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 500;
+  color: #2f261d;
+}
+
+.toc-title {
+  white-space: nowrap;
+}
+
+.toc-dots {
+  height: 1px;
+  background: linear-gradient(90deg, rgba(58,36,22,0.25), rgba(58,36,22,0));
+}
+
+.toc-note {
+  font-size: 0.85rem;
+  color: #7a6f66;
+  text-align: right;
+}
+
+.magazine-view-toggle {
+  display: inline-flex;
+  gap: 0.4rem;
+  padding: 0.35rem;
+  border-radius: 999px;
+  background: #f1ede6;
+  margin-bottom: 1rem;
+}
+
+.magazine-view-toggle button {
+  border: none;
+  background: transparent;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  color: #3a2416;
+  cursor: pointer;
+}
+
+.magazine-view-toggle button.active {
+  background: #fff;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.08);
+}
+
+.magazine-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.magazine-row {
+  display: grid;
+  grid-template-columns: 90px 1fr auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 26px rgba(0,0,0,0.08);
+}
+
+.magazine-row-cover {
+  width: 90px;
+  height: 120px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f2efe9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.magazine-row-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.magazine-row-cover .placeholder {
+  font-weight: 600;
+  color: #7a6f66;
+  font-size: 1.5rem;
+}
+
+.magazine-row-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 760px) {
+  .magazine-row {
+    grid-template-columns: 70px 1fr;
+  }
+
+  .magazine-row-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+.structure-list {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.structure-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.structure-grid h4 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  color: #3a2416;
+}
+
+.structure-grid ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.25rem;
 }
 
 .form-field {

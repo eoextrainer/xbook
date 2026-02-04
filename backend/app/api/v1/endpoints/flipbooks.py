@@ -15,6 +15,9 @@ def list_flipbooks(db: Session = Depends(get_db), user=Depends(get_current_user)
             title=fb.title,
             magazineId=fb.magazine_id,
             coverImageUrl=(fb.manifest.get("pages", [{}])[0].get("imageUrl") if fb.manifest else None),
+            description=fb.description,
+            pageCount=len(fb.manifest.get("pages", [])) if fb.manifest else None,
+            createdAt=fb.created_at,
         )
         for fb in flipbooks
     ]

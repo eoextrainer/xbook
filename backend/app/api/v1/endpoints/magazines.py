@@ -25,7 +25,14 @@ def list_magazines(
 ):
     magazines = service.list_magazines(db, user.id, workspaceId)
     response = []
+    seen = set()
     for m in magazines:
+        title_key = (m.title or "").strip().lower()
+        template_key = (m.template_id or "").strip().lower()
+        dedupe_key = f"{title_key}::{template_key}"
+        if dedupe_key in seen:
+            continue
+        seen.add(dedupe_key)
         flipbook = service.get_latest_flipbook(db, m.id)
         response.append(
             schemas.MagazineSummary(

@@ -13,6 +13,7 @@ from .subscriptions import models as _subscriptions_models
 from .magazines import service as magazines_service
 import threading
 from .workspaces import models as _workspaces_models
+from pathlib import Path
 
 
 Base.metadata.create_all(bind=engine)
@@ -78,7 +79,18 @@ def seed_demo_user():
                 db.commit()
 
             if settings.MAGZ_SEED_ON_STARTUP:
-                magazines_service.seed_magz_from_folder(db, demo_user.id, settings.MAGZ_ROOT)
+                candidate_roots = [
+                    settings.MAGZ_ROOT,
+                    "/home/sos10/Documents/XBOOX/base/magz",
+                    "/home/sos10/Documents/XBOOX/magz",
+                ]
+                seen = set()
+                for root in candidate_roots:
+                    if not root or root in seen:
+                        continue
+                    seen.add(root)
+                    if Path(root).exists():
+                        magazines_service.seed_magz_from_folder(db, demo_user.id, root)
         finally:
             db.close()
 

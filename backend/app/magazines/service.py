@@ -1,10 +1,11 @@
 from pathlib import Path
 import re
-from PIL import Image, ImageDraw
+from PIL import Image
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
 from ..core.config import settings
 from ..flipbooks import models as flipbook_models
+from .rendering import render_template_page, build_media_regions
 from . import models, schemas
 from .processing import render_pdf_to_images, create_placeholder_manifest
 from .templates import FLAGSHIP_TEMPLATE_ID, FLAGSHIP_PAGES
@@ -193,6 +194,13 @@ def seed_magz_from_folder(db: Session, owner_id: int, magz_root: str) -> int:
             continue
 
         title = _title_from_filename(pdf_path.name)
+        duplicate_title = (
+            db.query(flipbook_models.Flipbook)
+            .filter(flipbook_models.Flipbook.title.ilike(title))
+            .first()
+        )
+        if duplicate_title:
+            continue
         magazine = import_pdf_from_path(db, owner_id, title, pdf_path)
         latest_flipbook = get_latest_flipbook(db, magazine.id)
         if latest_flipbook:
@@ -216,13 +224,16 @@ def publish_magazine(db: Session, owner_id: int, magazine_id: int) -> int:
     pages_dir.mkdir(parents=True, exist_ok=True)
 
     pages = []
-    page_count = max(len(magazine.pages), 1)
+    sorted_pages = sorted(magazine.pages, key=lambda page: page.page_index)
+    page_count = max(len(sorted_pages), 1)
+
     for idx in range(page_count):
-        image = Image.new("RGB", (1200, 1600), color=(250, 248, 244))
-        draw = ImageDraw.Draw(image)
-        title_text = magazine.title or "EOEX Flagship"
-        text = f"{title_text} — Page {idx + 1}"
-        draw.text((80, 80), text, fill=(20, 20, 20))
+        page = sorted_pages[idx] if idx < len(sorted_pages) else None
+        template_id = page.template_id if page else "page"
+        field_values = page.field_values if page else []
+
+        image = render_template_page(db, template_id, magazine.title or "EOEX Flagship", field_values)
+
         image_path = pages_dir / f"page-{idx + 1}.jpg"
         image.save(image_path, "JPEG", quality=85)
 
@@ -233,7 +244,7 @@ def publish_magazine(db: Session, owner_id: int, magazine_id: int) -> int:
                 "imageUrl": f"/api/v1/media/{relative_path.as_posix()}",
                 "width": 1200,
                 "height": 1600,
-                "mediaRegions": [],
+                "mediaRegions": build_media_regions(template_id, field_values),
             }
         )
 

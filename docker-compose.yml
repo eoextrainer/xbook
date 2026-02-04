@@ -1,0 +1,43 @@
+version: "3.9"
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://postgres:postgres@db:5432/eoex
+      JWT_SECRET_KEY: change-me
+      JWT_ALGORITHM: HS256
+      FRONTEND_ORIGIN: http://localhost:5173
+      MEDIA_ROOT: /app/media
+      MAGZ_ROOT: /magz
+      MAGZ_SEED_ON_STARTUP: "true"
+    volumes:
+      - ./media:/app/media
+      - ../magz:/magz:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000/api/v1
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: eoex
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - eoex_db:/var/lib/postgresql/data
+volumes:
+  eoex_db:
